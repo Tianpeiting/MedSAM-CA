@@ -19,8 +19,8 @@ img_name_suffix = "_0000.nii.gz"
 gt_name_suffix = ".nii.gz"
 prefix = modality + "_" + anatomy + "_"
 
-nii_path = "data/FLARE22Train/images"  # path to the nii images
-gt_path = "data/FLARE22Train/labels"  # path to the ground truth
+nii_path = "data/images"  # path to the nii images
+gt_path = "data/labels"  # path to the ground truth
 npy_path = "data/npy/" + prefix[:-1]
 os.makedirs(join(npy_path, "gts"), exist_ok=True)
 os.makedirs(join(npy_path, "imgs"), exist_ok=True)
@@ -38,10 +38,6 @@ names = [
 ]
 print(f"after sanity check \# files {len(names)=}")
 
-# set label ids that are excluded
-remove_label_ids = [
-    12
-]  # remove deodenum since it is scattered in the image, which is hard to specify with the bounding box
 tumor_id = None  # only set this when there are multiple tumors; convert semantic masks to instance masks
 # set window level and width
 # https://radiopaedia.org/articles/windowing-ct
@@ -49,14 +45,11 @@ WINDOW_LEVEL = 40  # only for CT images
 WINDOW_WIDTH = 400  # only for CT images
 
 # %% save preprocessed images and masks as npz files
-for name in tqdm(names[:40]):  # use the remaining 10 cases for validation
+for name in tqdm(names):
     image_name = name.split(gt_name_suffix)[0] + img_name_suffix
     gt_name = name
     gt_sitk = sitk.ReadImage(join(gt_path, gt_name))
     gt_data_ori = np.uint8(sitk.GetArrayFromImage(gt_sitk))
-    # remove label ids
-    for remove_label_id in remove_label_ids:
-        gt_data_ori[gt_data_ori == remove_label_id] = 0
     # label tumor masks as instances and remove from gt_data_ori
     if tumor_id is not None:
         tumor_bw = np.uint8(gt_data_ori == tumor_id)
